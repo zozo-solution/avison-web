@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Avison Real Estate
 
-## Getting Started
+Production real-estate website for **Avison Real Estate** (Prishtina, Kosovo) — property
+listings for sale and rent, with a full admin dashboard. Built with Next.js (static export),
+Supabase, and deployed to Cloudflare Pages.
 
-First, run the development server:
+**Live:** https://avison.zozo.solutions · **Admin:** https://avison.zozo.solutions/admin
+
+## Stack
+
+| Layer | Choice |
+|-------|--------|
+| Framework | Next.js 16 (App Router, `output: 'export'`) |
+| Language | TypeScript |
+| Styling | Tailwind CSS v4 (custom navy + gold design system, light/dark) |
+| Backend | Supabase (Postgres + RLS + Auth + Storage) — shared `zozo-apps` project |
+| Maps | Keyless Google Maps embed (no API key required) |
+| Hosting | Cloudflare Pages (direct upload) |
+
+## Features
+
+**Public site**
+- Home — hero search, stats, browse-by-type, featured listings, testimonials
+- Properties — grid/list view, filters (type, listing, location, price, beds), keyword search, sorting, pagination
+- Property detail — photo gallery + lightbox, spec grid, description (SQ/EN), features, map, agent card, contact form, similar properties, JSON-LD structured data
+- About, Contact (with map + form), Agents
+- Bilingual: Albanian (default) + English toggle
+- Dark mode, mobile-first, SEO (per-page metadata, sitemap, robots, Open Graph)
+
+**Admin dashboard** (`/admin`)
+- Magic-link auth (Supabase), restricted to an admin allowlist
+- Dashboard statistics
+- CRUD: Properties (full form + multi-image upload to Storage), Agents, Categories, Locations, Testimonials
+- Inquiries inbox (contact-form submissions)
+
+## Data model
+
+`avison_properties` supports: title (EN/SQ), slug, description (EN/SQ), price, currency,
+property type, listing type, bedrooms, bathrooms, parking, area, lot size, year built,
+energy class, furnished, address, neighborhood, city, country, lat/lng, features, amenities,
+images, cover image, status, published, featured, agent, timestamps.
+
+Related tables: `avison_agents`, `avison_locations`, `avison_categories`,
+`avison_testimonials`, `avison_inquiries`, `avison_admins` (auth allowlist).
+
+## Local development
 
 ```bash
+npm install
+cp .env.example .env.local   # fill in Supabase URL + publishable (anon) key
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Only `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key)
+are used client-side — both are safe to expose; Supabase RLS enforces access. The secret
+key is **never** in the client bundle.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Build & deploy
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build                       # -> static site in out/
+node scripts/smoke-test.mjs <url>   # post-deploy verification
+```
 
-## Learn More
+Deployed to the Cloudflare Pages project `avison`. HTML revalidates while hashed assets
+cache forever (see `public/_headers`).
 
-To learn more about Next.js, take a look at the following resources:
+## Admin access
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Admins are allowlisted in the `avison_admins` table (by email). To grant access, add the
+email there and sign in via the magic link at `/admin`.
